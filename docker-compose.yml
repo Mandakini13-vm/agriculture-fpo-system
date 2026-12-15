@@ -1,0 +1,10 @@
+
+services:
+  agriculture-app:
+    build: .
+    container_name: agriculture-fpo
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./agriculture.db:/app/agriculture.db
+    restart: unless-stopped
