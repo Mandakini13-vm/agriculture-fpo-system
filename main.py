@@ -42,7 +42,6 @@ def health_check():
 # Register a new farmer
 @app.post("/farmers")
 def register_farmer(farmer: Farmer):
-
     connection = sqlite3.connect("agriculture.db")
     cursor = connection.cursor()
 
@@ -80,7 +79,6 @@ def register_farmer(farmer: Farmer):
 # Display all active farmers
 @app.get("/farmers")
 def get_farmers():
-
     connection = sqlite3.connect("agriculture.db")
     connection.row_factory = sqlite3.Row
 
@@ -105,20 +103,19 @@ def get_farmers():
     finally:
         connection.close()
 
+
 # Soft delete a farmer
 @app.delete("/farmers/{farmer_id}")
 def delete_farmer(farmer_id: int):
-
     connection = sqlite3.connect("agriculture.db")
 
     try:
         cursor = connection.cursor()
 
         cursor.execute(
-            "SELECT * FROM farmers WHERE farmer_id = ?",
+            "SELECT is_deleted FROM farmers WHERE farmer_id = ?",
             (farmer_id,)
         )
-
         farmer = cursor.fetchone()
 
         if farmer is None:
@@ -127,7 +124,7 @@ def delete_farmer(farmer_id: int):
                 detail="Farmer not found"
             )
 
-        if farmer[6] == 1:
+        if farmer[0] == 1:
             raise HTTPException(
                 status_code=400,
                 detail="Farmer is already deleted"
@@ -164,7 +161,6 @@ def delete_farmer(farmer_id: int):
 # Restore a deleted farmer
 @app.patch("/farmers/{farmer_id}/restore")
 def restore_farmer(farmer_id: int):
-
     connection = sqlite3.connect("agriculture.db")
 
     try:
