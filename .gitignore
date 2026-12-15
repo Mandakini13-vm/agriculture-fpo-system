@@ -5,3 +5,4 @@ agriculture.db
 .pytest_cache/
 .env
 backups/
+restore_test.db
