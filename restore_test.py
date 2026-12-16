@@ -8,7 +8,17 @@ if not backup_files:
     raise FileNotFoundError("No backup files found!")
 
 # Select the latest backup
-backup_file = max(backup_files, key=lambda file: file.stat().st_mtime)
+backup_files = list(backup_dir.glob("agriculture_k8s_*.db"))
+
+if not backup_files:
+    raise FileNotFoundError("No Kubernetes backup files found!")
+
+backup_file = max(
+    backup_files,
+    key=lambda file: file.stat().st_mtime
+)
+
+print("Selected backup:", backup_file.name)
 
 test_database = Path("restore_test.db")
 
