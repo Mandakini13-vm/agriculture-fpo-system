@@ -1,6 +1,7 @@
 
 import sqlite3
 
+
 def create_database():
 
     connection = sqlite3.connect("agriculture.db")
