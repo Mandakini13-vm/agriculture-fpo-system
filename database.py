@@ -1,10 +1,12 @@
 
+import os
 import sqlite3
+
+DATABASE_PATH = os.getenv("DATABASE_PATH", "agriculture.db")
 
 
 def create_database():
-
-    connection = sqlite3.connect("agriculture.db")
+    connection = sqlite3.connect(DATABASE_PATH)
 
     try:
         cursor = connection.cursor()
@@ -21,7 +23,6 @@ def create_database():
             )
         """)
 
-        # Prevent permanent deletion of farmer records
         cursor.execute("""
             CREATE TRIGGER IF NOT EXISTS prevent_farmer_delete
             BEFORE DELETE ON farmers

@@ -4,7 +4,7 @@ import sqlite3
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
-from database import create_database
+from database import DATABASE_PATH, create_database
 
 app = FastAPI(
     title="Agriculture FPO Management System",
@@ -43,7 +43,7 @@ def health_check():
 # Register a new farmer
 @app.post("/farmers")
 def register_farmer(farmer: Farmer):
-    connection = sqlite3.connect("agriculture.db")
+    connection = sqlite3.connect(DATABASE_PATH)
     cursor = connection.cursor()
 
     try:
@@ -80,7 +80,7 @@ def register_farmer(farmer: Farmer):
 # Display all active farmers
 @app.get("/farmers")
 def get_farmers():
-    connection = sqlite3.connect("agriculture.db")
+    connection = sqlite3.connect(DATABASE_PATH)
     connection.row_factory = sqlite3.Row
 
     try:
@@ -108,7 +108,7 @@ def get_farmers():
 # Soft delete a farmer
 @app.delete("/farmers/{farmer_id}")
 def delete_farmer(farmer_id: int):
-    connection = sqlite3.connect("agriculture.db")
+    connection = sqlite3.connect(DATABASE_PATH)
 
     try:
         cursor = connection.cursor()
@@ -162,7 +162,7 @@ def delete_farmer(farmer_id: int):
 # Restore a deleted farmer
 @app.patch("/farmers/{farmer_id}/restore")
 def restore_farmer(farmer_id: int):
-    connection = sqlite3.connect("agriculture.db")
+    connection = sqlite3.connect(DATABASE_PATH)
 
     try:
         cursor = connection.cursor()
@@ -212,3 +212,4 @@ def restore_farmer(farmer_id: int):
 
     finally:
         connection.close()
+

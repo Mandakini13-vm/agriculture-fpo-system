@@ -1,0 +1,43 @@
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agriculture-fpo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: agriculture-fpo
+  template:
+    metadata:
+      labels:
+        app: agriculture-fpo
+    spec:
+      containers:
+        - name: agriculture-app
+          image: agriculture-fpo-system:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          env:
+            - name: DATABASE_PATH
+              value: /data/agriculture.db
+          volumeMounts:
+            - name: agriculture-storage
+              mountPath: /data
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 20
+      volumes:
+        - name: agriculture-storage
+          persistentVolumeClaim:
+            claimName: agriculture-fpo-pvc
