@@ -9,6 +9,7 @@ def create_database():
     connection = sqlite3.connect(DATABASE_PATH)
 
     try:
+        connection.execute("PRAGMA foreign_keys = ON")
         cursor = connection.cursor()
 
         cursor.execute("""
@@ -29,6 +30,30 @@ def create_database():
             BEGIN
                 SELECT RAISE(ABORT, 'Permanent deletion is not allowed');
             END;
+        """)
+
+        # Store farmer retention review requests
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS retention_reviews (
+                review_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                farmer_id INTEGER NOT NULL,
+                status TEXT NOT NULL DEFAULT 'pending'
+                    CHECK(status IN ('pending', 'approved', 'rejected')),
+                requested_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                reviewer_name TEXT,
+                decision_reason TEXT,
+                decided_at TEXT,
+                FOREIGN KEY (farmer_id)
+                    REFERENCES farmers(farmer_id)
+            )
+        """)
+
+        # Allow only one pending review per farmer
+        cursor.execute("""
+            CREATE UNIQUE INDEX IF NOT EXISTS
+            one_pending_review_per_farmer
+            ON retention_reviews(farmer_id)
+            WHERE status = 'pending'
         """)
 
         connection.commit()
