@@ -1,8 +1,7 @@
-fastapi
+﻿fastapi
 uvicorn
 pytest
 httpx
 ruff
-
-
-
+pwdlib[argon2]
+PyJWT

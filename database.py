@@ -12,6 +12,7 @@ def create_database():
         connection.execute("PRAGMA foreign_keys = ON")
         cursor = connection.cursor()
 
+        # Farmers table
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS farmers (
                 farmer_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -24,15 +25,19 @@ def create_database():
             )
         """)
 
+        # Prevent permanent deletion of farmer records
         cursor.execute("""
             CREATE TRIGGER IF NOT EXISTS prevent_farmer_delete
             BEFORE DELETE ON farmers
             BEGIN
-                SELECT RAISE(ABORT, 'Permanent deletion is not allowed');
+                SELECT RAISE(
+                    ABORT,
+                    'Permanent deletion is not allowed'
+                );
             END;
         """)
 
-        # Store farmer retention review requests
+        # Retention review table
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS retention_reviews (
                 review_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -56,8 +61,22 @@ def create_database():
             WHERE status = 'pending'
         """)
 
+        # User authentication and roles
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS users (
+                user_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+                password_hash TEXT NOT NULL,
+                role TEXT NOT NULL
+                    CHECK(role IN ('admin', 'reviewer', 'staff')),
+                is_active INTEGER NOT NULL DEFAULT 1
+                    CHECK(is_active IN (0, 1)),
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+
         connection.commit()
-        print("Farmer database created successfully!")
+        print("Database created successfully!")
 
     except sqlite3.Error:
         connection.rollback()
