@@ -103,3 +103,33 @@ def test_farmers_requires_authentication():
         response = anonymous_client.get("/farmers")
 
     assert response.status_code == 401
+def test_change_password(client):
+    response = client.post(
+        "/auth/change-password",
+        json={
+            "current_password": "TestAdminPassword123!",
+            "new_password": "NewTestAdminPassword456!"
+        }
+    )
+
+    assert response.status_code == 200
+
+    old_login = client.post(
+        "/auth/login",
+        json={
+            "username": "test_admin",
+            "password": "TestAdminPassword123!"
+        }
+    )
+
+    assert old_login.status_code == 401
+
+    new_login = client.post(
+        "/auth/login",
+        json={
+            "username": "test_admin",
+            "password": "NewTestAdminPassword456!"
+        }
+    )
+
+    assert new_login.status_code == 200

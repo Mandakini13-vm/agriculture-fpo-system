@@ -22,9 +22,9 @@ app = FastAPI(
 )
 
 
-# --------------------------------------------------
+# ==================================================
 # DATABASE AND INITIAL ADMIN SETUP
-# --------------------------------------------------
+# ==================================================
 
 create_database()
 
@@ -111,9 +111,9 @@ def bootstrap_admin() -> None:
 bootstrap_admin()
 
 
-# --------------------------------------------------
+# ==================================================
 # REQUEST MODELS
-# --------------------------------------------------
+# ==================================================
 
 class Farmer(BaseModel):
     name: str = Field(min_length=2)
@@ -124,6 +124,11 @@ class Farmer(BaseModel):
 class LoginRequest(BaseModel):
     username: str = Field(min_length=3, max_length=50)
     password: str = Field(min_length=1, max_length=128)
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str = Field(min_length=1, max_length=128)
+    new_password: str = Field(min_length=12, max_length=128)
 
 
 class UserCreate(BaseModel):
@@ -140,9 +145,9 @@ class RetentionDecision(BaseModel):
     )
 
 
-# --------------------------------------------------
+# ==================================================
 # AUTHENTICATION APIs
-# --------------------------------------------------
+# ==================================================
 
 @app.post("/auth/login")
 def login(credentials: LoginRequest):
@@ -197,9 +202,90 @@ def read_current_user(
     return current_user
 
 
-# --------------------------------------------------
+# ==================================================
+# CHANGE PASSWORD API
+# ==================================================
+
+@app.post("/auth/change-password")
+def change_password(
+    request: ChangePasswordRequest,
+    current_user: Annotated[
+        dict,
+        Depends(get_current_user)
+    ]
+):
+    connection = sqlite3.connect(DATABASE_PATH)
+
+    try:
+        user = connection.execute(
+            """
+            SELECT password_hash
+            FROM users
+            WHERE user_id = ? AND is_active = 1
+            """,
+            (current_user["user_id"],)
+        ).fetchone()
+
+        if user is None:
+            raise HTTPException(
+                status_code=401,
+                detail="User not found or inactive"
+            )
+
+        if not verify_password(
+            request.current_password,
+            user[0]
+        ):
+            raise HTTPException(
+                status_code=400,
+                detail="Current password is incorrect"
+            )
+
+        if verify_password(
+            request.new_password,
+            user[0]
+        ):
+            raise HTTPException(
+                status_code=400,
+                detail="New password must be different"
+            )
+
+        new_password_hash = hash_password(
+            request.new_password
+        )
+
+        connection.execute(
+            """
+            UPDATE users
+            SET password_hash = ?
+            WHERE user_id = ?
+            """,
+            (
+                new_password_hash,
+                current_user["user_id"]
+            )
+        )
+
+        connection.commit()
+
+        return {
+            "message": "Password changed successfully. Please log in again."
+        }
+
+    except sqlite3.Error:
+        connection.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to change password"
+        )
+
+    finally:
+        connection.close()
+
+
+# ==================================================
 # ADMIN USER MANAGEMENT
-# --------------------------------------------------
+# ==================================================
 
 @app.post("/users", status_code=201)
 def create_user(
@@ -281,9 +367,9 @@ def get_users(
         connection.close()
 
 
-# --------------------------------------------------
+# ==================================================
 # HOME PAGE AND HEALTH CHECK
-# --------------------------------------------------
+# ==================================================
 
 @app.get("/")
 def home():
@@ -300,9 +386,9 @@ def health_check():
     }
 
 
-# --------------------------------------------------
+# ==================================================
 # FARMER MANAGEMENT APIs
-# --------------------------------------------------
+# ==================================================
 
 @app.post("/farmers")
 def register_farmer(
@@ -493,9 +579,9 @@ def restore_farmer(
         connection.close()
 
 
-# --------------------------------------------------
+# ==================================================
 # RETENTION REVIEW APIs
-# --------------------------------------------------
+# ==================================================
 
 @app.post("/retention/reviews/{farmer_id}")
 def create_retention_review(
@@ -709,6 +795,3 @@ def decide_retention_review(
 
     finally:
         connection.close()
-
-
-
