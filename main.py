@@ -1,4 +1,5 @@
 
+import os
 import sqlite3
 from typing import Annotated, Literal
 
@@ -20,7 +21,94 @@ app = FastAPI(
     version="1.0.0"
 )
 
+
+# --------------------------------------------------
+# DATABASE AND INITIAL ADMIN SETUP
+# --------------------------------------------------
+
 create_database()
+
+
+def bootstrap_admin() -> None:
+    """Create the first admin using environment variables."""
+
+    username = os.getenv(
+        "BOOTSTRAP_ADMIN_USERNAME", ""
+    ).strip()
+
+    password = os.getenv(
+        "BOOTSTRAP_ADMIN_PASSWORD", ""
+    )
+
+    if not username and not password:
+        print("Admin bootstrap not configured.")
+        return
+
+    if not username or not password:
+        raise RuntimeError(
+            "Both admin bootstrap credentials are required."
+        )
+
+    if not 3 <= len(username) <= 50:
+        raise RuntimeError(
+            "Admin username must be 3-50 characters."
+        )
+
+    if not 12 <= len(password) <= 128:
+        raise RuntimeError(
+            "Admin password must be 12-128 characters."
+        )
+
+    connection = sqlite3.connect(DATABASE_PATH)
+
+    try:
+        existing_admin = connection.execute(
+            """
+            SELECT user_id
+            FROM users
+            WHERE role = 'admin' AND is_active = 1
+            LIMIT 1
+            """
+        ).fetchone()
+
+        if existing_admin:
+            print("Active admin already exists. Bootstrap skipped.")
+            return
+
+        existing_user = connection.execute(
+            """
+            SELECT user_id
+            FROM users
+            WHERE username = ?
+            """,
+            (username,)
+        ).fetchone()
+
+        if existing_user:
+            raise RuntimeError(
+                "Bootstrap username already exists."
+            )
+
+        connection.execute(
+            """
+            INSERT INTO users (username, password_hash, role)
+            VALUES (?, ?, 'admin')
+            """,
+            (username, hash_password(password))
+        )
+
+        connection.commit()
+        print("Initial admin account created successfully.")
+
+    except sqlite3.Error:
+        connection.rollback()
+        raise
+
+    finally:
+        connection.close()
+
+
+bootstrap_admin()
 
 
 # --------------------------------------------------
@@ -46,7 +134,10 @@ class UserCreate(BaseModel):
 
 class RetentionDecision(BaseModel):
     status: Literal["approved", "rejected"]
-    decision_reason: str = Field(min_length=5, max_length=500)
+    decision_reason: str = Field(
+        min_length=5,
+        max_length=500
+    )
 
 
 # --------------------------------------------------
@@ -98,7 +189,10 @@ def login(credentials: LoginRequest):
 
 @app.get("/auth/me")
 def read_current_user(
-    current_user: Annotated[dict, Depends(get_current_user)]
+    current_user: Annotated[
+        dict,
+        Depends(get_current_user)
+    ]
 ):
     return current_user
 
@@ -291,7 +385,11 @@ def delete_farmer(
 
     try:
         farmer = connection.execute(
-            "SELECT is_deleted FROM farmers WHERE farmer_id = ?",
+            """
+            SELECT is_deleted
+            FROM farmers
+            WHERE farmer_id = ?
+            """,
             (farmer_id,)
         ).fetchone()
 
@@ -347,7 +445,11 @@ def restore_farmer(
 
     try:
         farmer = connection.execute(
-            "SELECT is_deleted FROM farmers WHERE farmer_id = ?",
+            """
+            SELECT is_deleted
+            FROM farmers
+            WHERE farmer_id = ?
+            """,
             (farmer_id,)
         ).fetchone()
 
